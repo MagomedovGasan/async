@@ -1,0 +1,101 @@
+const loadEl = document.getElementById('load');
+const usersContainer = document.getElementById('users-container');
+const getAllBtn = document.getElementById('get-all-btn');
+const deleteAllBtn = document.getElementById('delete-all-btn');
+
+// Отрисовка карточек
+function renderUsers(users) {
+  usersContainer.innerHTML = '';
+
+  if (users.length === 0) {
+    loadEl.textContent = 'Список пользователей пуст';
+    return;
+  }
+
+  loadEl.textContent = '';
+
+  users.forEach((user) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    card.innerHTML = `
+      <h3>${user.name} ${user.surname}</h3>
+      <p>Возраст: ${user.age}</p>
+      <p>Email: ${user.email}</p>
+      <button class="danger delete-btn" data-id="${user.id}">Удалить</button>
+    `;
+
+    usersContainer.appendChild(card);
+  });
+}
+
+// Загрузка данных
+function fetchUsers() {
+  loadEl.textContent = 'Данные загружаются';
+  usersContainer.innerHTML = '';
+
+  setTimeout(() => {
+    fetch('./async.json') 
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Ошибка при загрузке данных');
+        }
+        return response.json();
+      })
+      .then((data) => {
+        localStorage.setItem('users', JSON.stringify(data));
+        renderUsers(data);
+      })
+      .catch((error) => {
+        console.error(error);
+        loadEl.textContent = 'Ошибка при загрузке данных';
+      });
+  }, 2000);
+}
+
+// 1. При загрузке страницы
+const rawStorage = localStorage.getItem('users');
+
+if (rawStorage === null) {
+  fetchUsers();
+} else {
+  renderUsers(JSON.parse(rawStorage));
+}
+
+// 2. Удалить одну карточку
+usersContainer.addEventListener('click', (event) => {
+  if (event.target.classList.contains('delete-btn')) {
+    const userId = Number(event.target.dataset.id);
+    const currentUsers = JSON.parse(localStorage.getItem('users')) || [];
+    const updatedUsers = currentUsers.filter((user) => user.id !== userId);
+
+    localStorage.setItem('users', JSON.stringify(updatedUsers));
+    renderUsers(updatedUsers);
+  }
+});
+
+// 3. Удалить все карточки
+deleteAllBtn.addEventListener('click', () => {
+  const currentUsers = JSON.parse(localStorage.getItem('users')) || [];
+
+  if (currentUsers.length === 0) {
+    loadEl.textContent = 'Все карточки уже удалены';
+    return;
+  }
+
+  localStorage.setItem('users', JSON.stringify([]));
+  renderUsers([]);
+});
+
+// 4. Получить все карточки
+getAllBtn.addEventListener('click', () => {
+  const currentUsers = JSON.parse(localStorage.getItem('users')) || [];
+
+  // Если на экране уже все 2 пользователя, не делаем лишний запрос
+  if (currentUsers.length === 2) {
+    loadEl.textContent = 'Все пользователи уже отображены';
+    return;
+  }
+
+  fetchUsers();
+});

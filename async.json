@@ -1,0 +1,16 @@
+[
+  {
+    "id": 1,
+    "name": "Gasan",
+    "surname": "Magomedov",
+    "age": 27,
+    "email": "gasan.25@list.com"
+  },
+  {
+    "id": 2,
+    "name": "Alice",
+    "surname": "Ivanova",
+    "age": 24,
+    "email": "alice.20@list.com"
+  }
+]
