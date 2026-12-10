@@ -1,3 +1,6 @@
+const STORAGE_KEY = 'users'; 
+const DATA_URL = './async.json'; 
+
 const loadEl = document.getElementById('load');
 const usersContainer = document.getElementById('users-container');
 const getAllBtn = document.getElementById('get-all-btn');
@@ -35,7 +38,7 @@ function fetchUsers() {
   usersContainer.innerHTML = '';
 
   setTimeout(() => {
-    fetch('./async.json') 
+    fetch(DATA_URL) 
       .then((response) => {
         if (!response.ok) {
           throw new Error('Ошибка при загрузке данных');
@@ -43,7 +46,7 @@ function fetchUsers() {
         return response.json();
       })
       .then((data) => {
-        localStorage.setItem('users', JSON.stringify(data));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); 
         renderUsers(data);
       })
       .catch((error) => {
@@ -54,7 +57,7 @@ function fetchUsers() {
 }
 
 // 1. При загрузке страницы
-const rawStorage = localStorage.getItem('users');
+const rawStorage = localStorage.getItem(STORAGE_KEY); 
 
 if (rawStorage === null) {
   fetchUsers();
@@ -66,38 +69,62 @@ if (rawStorage === null) {
 usersContainer.addEventListener('click', (event) => {
   if (event.target.classList.contains('delete-btn')) {
     const userId = Number(event.target.dataset.id);
-    const currentUsers = JSON.parse(localStorage.getItem('users')) || [];
+    const currentUsers = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; 
     const updatedUsers = currentUsers.filter((user) => user.id !== userId);
 
-    localStorage.setItem('users', JSON.stringify(updatedUsers));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedUsers)); 
     renderUsers(updatedUsers);
   }
 });
 
 // 3. Удалить все карточки
 deleteAllBtn.addEventListener('click', () => {
-  const currentUsers = JSON.parse(localStorage.getItem('users')) || [];
+  const currentUsers = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; 
 
   if (currentUsers.length === 0) {
     loadEl.textContent = 'Все карточки уже удалены';
     return;
   }
 
-  localStorage.setItem('users', JSON.stringify([]));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([])); 
   renderUsers([]);
 });
 
 // 4. Получить все карточки
 getAllBtn.addEventListener('click', () => {
-  const currentUsers = JSON.parse(localStorage.getItem('users')) || [];
+  const currentUsers = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; 
 
-  // Если на экране уже все 2 пользователя, не делаем лишний запрос
-  if (currentUsers.length === 2) {
-    loadEl.textContent = 'Все пользователи уже отображены';
-    return;
-  }
 
-  fetchUsers();
+  fetch(DATA_URL)
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error('Ошибка при загрузке данных');
+      }
+      return response.json();
+    })
+    .then((data) => {
+      if (currentUsers.length === data.length) {
+        loadEl.textContent = 'Все пользователи уже отображены';
+        return;
+      }
+
+      fetchUsers();
+    })
+    .catch((error) => {
+      console.error(error);
+      loadEl.textContent = 'Ошибка при загрузке данных';
+    });
 });
+
+
+
+
+
+
+
+
+
+
+
 
 
