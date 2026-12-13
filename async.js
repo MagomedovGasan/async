@@ -32,35 +32,39 @@ function renderUsers(users) {
   });
 }
 
-// Загрузка данных
+// Общая функция загрузки данных с задержкой в 2 секунды
 function fetchUsers() {
   loadEl.textContent = 'Данные загружаются';
   usersContainer.innerHTML = '';
 
-  setTimeout(() => {
-    fetch(DATA_URL) 
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error('Ошибка при загрузке данных');
-        }
-        return response.json();
-      })
-      .then((data) => {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); 
-        renderUsers(data);
-      })
-      .catch((error) => {
-        console.error(error);
-        loadEl.textContent = 'Ошибка при загрузке данных';
-      });
-  }, 2000);
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      fetch(DATA_URL)
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error('Ошибка при загрузке данных');
+          }
+          return response.json();
+        })
+        .then((data) => resolve(data))
+        .catch((error) => reject(error));
+    }, 2000);
+  });
 }
 
 // 1. При загрузке страницы
 const rawStorage = localStorage.getItem(STORAGE_KEY); 
 
 if (rawStorage === null) {
-  fetchUsers();
+  fetchUsers()
+    .then((data) => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      renderUsers(data);
+    })
+    .catch((error) => {
+      console.error(error);
+      loadEl.textContent = 'Ошибка при загрузке данных';
+    });
 } else {
   renderUsers(JSON.parse(rawStorage));
 }
@@ -94,37 +98,19 @@ deleteAllBtn.addEventListener('click', () => {
 getAllBtn.addEventListener('click', () => {
   const currentUsers = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; 
 
-
-  fetch(DATA_URL)
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error('Ошибка при загрузке данных');
-      }
-      return response.json();
-    })
+  fetchUsers()
     .then((data) => {
       if (currentUsers.length === data.length) {
+        renderUsers(currentUsers);
         loadEl.textContent = 'Все пользователи уже отображены';
         return;
       }
 
-      fetchUsers();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      renderUsers(data);
     })
     .catch((error) => {
       console.error(error);
       loadEl.textContent = 'Ошибка при загрузке данных';
     });
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
